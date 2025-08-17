@@ -1,0 +1,66 @@
+-- DAX Measures for Glance Screen Analytics Dashboard
+
+-- Basic Metrics
+Total Users = DISTINCTCOUNT(fact_engagement[user_id])
+Total Engagements = COUNTROWS(fact_engagement)
+Total Content = DISTINCTCOUNT(fact_engagement[content_id])
+Avg Dwell Time = AVERAGE(fact_engagement[dwell_time])
+
+-- Daily Active Users
+DAU = DISTINCTCOUNT(fact_engagement[user_id])
+
+-- Engagement Metrics
+Total Likes = SUMX(fact_engagement, IF(fact_engagement[has_like] = TRUE, 1, 0))
+Total Shares = SUMX(fact_engagement, IF(fact_engagement[has_share] = TRUE, 1, 0))
+Total Comments = SUMX(fact_engagement, IF(fact_engagement[has_comment] = TRUE, 1, 0))
+
+Engagement Rate = 
+DIVIDE(
+    SUMX(fact_engagement, IF(fact_engagement[engagement_score] > 0, 1, 0)),
+    COUNTROWS(fact_engagement)
+)
+
+-- Time-based Measures
+Peak Hour = 
+CALCULATE(
+    FIRSTNONBLANK(fact_engagement[hour], 1),
+    TOPN(1, VALUES(fact_engagement[hour]), COUNTROWS(fact_engagement))
+)
+
+-- Category Performance
+Top Category = 
+CALCULATE(
+    FIRSTNONBLANK(fact_engagement[category], 1),
+    TOPN(1, VALUES(fact_engagement[category]), COUNTROWS(fact_engagement))
+)
+
+-- Device Analysis
+Android Users = CALCULATE(DISTINCTCOUNT(fact_engagement[user_id]), CONTAINSSTRING(fact_engagement[device_type], "Android"))
+iOS Users = CALCULATE(DISTINCTCOUNT(fact_engagement[user_id]), fact_engagement[device_type] = "iOS")
+
+-- Age Group Analysis
+Young Users (18-34) = CALCULATE(DISTINCTCOUNT(fact_engagement[user_id]), fact_engagement[age_group] IN {"18-24", "25-34"})
+
+-- Content Type Performance
+Video Engagement = CALCULATE(COUNTROWS(fact_engagement), fact_engagement[content_type] = "Video")
+Image Engagement = CALCULATE(COUNTROWS(fact_engagement), fact_engagement[content_type] = "Image")
+Article Engagement = CALCULATE(COUNTROWS(fact_engagement), fact_engagement[content_type] = "Article")
+
+-- Growth Metrics (if you add date relationships)
+Previous Day Users = 
+CALCULATE(
+    DISTINCTCOUNT(fact_engagement[user_id]),
+    DATEADD(fact_engagement[date], -1, DAY)
+)
+
+User Growth = [DAU] - [Previous Day Users]
+
+User Growth % = 
+DIVIDE([User Growth], [Previous Day Users])
+
+-- City Performance
+Top City = 
+CALCULATE(
+    FIRSTNONBLANK(fact_engagement[city], 1),
+    TOPN(1, VALUES(fact_engagement[city]), COUNTROWS(fact_engagement))
+)
